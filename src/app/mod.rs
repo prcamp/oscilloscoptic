@@ -18,13 +18,15 @@ pub struct OscilloscopticApp {
 
 impl OscilloscopticApp {
     pub fn new(_cc: &eframe::CreationContext<'_>) -> Self {
-        Self {
-            engine: AudioEngine::new(AudioSourceKind::Synthetic, SourceConfig::default()),
+        let mut app = Self {
+            engine: AudioEngine::new(Self::default_audio_source(), SourceConfig::default()),
             frame_rx: None,
             analysis: AnalysisBuffer::new(48_000, MAX_VISIBLE_SECONDS),
             ui: UiState::default(),
             last_error: None,
-        }
+        };
+        app.start_stream();
+        app
     }
 
     fn start_stream(&mut self) {
@@ -152,10 +154,22 @@ impl OscilloscopticApp {
 
                 ui.separator();
                 ui.label(RichText::new("Development notes").strong());
-                ui.label("Synthetic is the default source for this VM scaffold.");
-                ui.label("WASAPI loopback is wired as a backend slot but not implemented yet.");
+                ui.label("WASAPI loopback captures the default Windows output device in shared mode.");
+                ui.label("Synthetic remains available for deterministic testing and UI validation.");
                 ui.label("FFT work happens on the UI thread from buffered samples, not in the audio callback.");
             });
+    }
+
+    fn default_audio_source() -> AudioSourceKind {
+        #[cfg(windows)]
+        {
+            AudioSourceKind::WasapiLoopback
+        }
+
+        #[cfg(not(windows))]
+        {
+            AudioSourceKind::Synthetic
+        }
     }
 
     fn waveform_panel(&self, ui: &mut egui::Ui) {
@@ -172,16 +186,16 @@ impl OscilloscopticApp {
             .include_y(1.1)
             .show(ui, |plot_ui| {
                 if let Some(left) = points.left {
-                    plot_ui.line(Line::new("Left", left).color(Color32::from_rgb(121, 193, 255)));
+                    plot_ui.line(Line::new(left).name("Left").color(Color32::from_rgb(121, 193, 255)));
                 }
                 if let Some(right) = points.right {
-                    plot_ui.line(Line::new("Right", right).color(Color32::from_rgb(255, 168, 99)));
+                    plot_ui.line(Line::new(right).name("Right").color(Color32::from_rgb(255, 168, 99)));
                 }
                 if let Some(mid) = points.mid {
-                    plot_ui.line(Line::new("Mid", mid).color(Color32::from_rgb(171, 255, 163)));
+                    plot_ui.line(Line::new(mid).name("Mid").color(Color32::from_rgb(171, 255, 163)));
                 }
                 if let Some(side) = points.side {
-                    plot_ui.line(Line::new("Side", side).color(Color32::from_rgb(255, 120, 176)));
+                    plot_ui.line(Line::new(side).name("Side").color(Color32::from_rgb(255, 120, 176)));
                 }
             });
     }
@@ -196,16 +210,16 @@ impl OscilloscopticApp {
             .allow_zoom(false)
             .show(ui, |plot_ui| {
                 if let Some(left) = spectrum.left {
-                    plot_ui.line(Line::new("Left", left).color(Color32::from_rgb(121, 193, 255)));
+                    plot_ui.line(Line::new(left).name("Left").color(Color32::from_rgb(121, 193, 255)));
                 }
                 if let Some(right) = spectrum.right {
-                    plot_ui.line(Line::new("Right", right).color(Color32::from_rgb(255, 168, 99)));
+                    plot_ui.line(Line::new(right).name("Right").color(Color32::from_rgb(255, 168, 99)));
                 }
                 if let Some(mid) = spectrum.mid {
-                    plot_ui.line(Line::new("Mid", mid).color(Color32::from_rgb(171, 255, 163)));
+                    plot_ui.line(Line::new(mid).name("Mid").color(Color32::from_rgb(171, 255, 163)));
                 }
                 if let Some(side) = spectrum.side {
-                    plot_ui.line(Line::new("Side", side).color(Color32::from_rgb(255, 120, 176)));
+                    plot_ui.line(Line::new(side).name("Side").color(Color32::from_rgb(255, 120, 176)));
                 }
             });
     }
