@@ -1,0 +1,25 @@
+[package]
+name = "oscilloscoptic"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "A local stereo oscilloscope and FFT visualizer for system audio."
+publish = false
+
+[dependencies]
+crossbeam-channel = "0.5"
+eframe = "0.31"
+egui = "0.31"
+egui_plot = "0.31"
+env_logger = "0.11"
+log = "0.4"
+realfft = "3.4"
+thiserror = "2.0"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.60", features = [
+    "Win32_Foundation",
+    "Win32_Media_Audio",
+    "Win32_System_Com",
+    "Win32_UI_Shell_PropertiesSystem",
+] }
